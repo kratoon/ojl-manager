@@ -94,11 +94,11 @@ describe('named záskok in the UI', () => {
 
 describe('named záskok in the PDF', () => {
   it('renders with its totals', async () => {
-    const file = (n: string) => new Uint8Array(readFileSync(`node_modules/@fontsource/open-sans/files/open-sans-${n}-normal.woff`));
+    const file = (n: string, style = 'normal') => new Uint8Array(readFileSync(`node_modules/@fontsource/open-sans/files/open-sans-${n}-${style}.woff`));
     const data = dataSchema.parse({ employees: [{ id: 'a', name: 'A' }], nonEmployees: [jana], assignments: { '2026-12-01:day': [named] } });
     const bytes = await buildCalendarPdf(
       { months: [{ year: 2026, month: 11 }], data, locale: 'cs', labels: labels.cs, today: new Date(2026, 10, 14) },
-      { latinRegular: file('latin-400'), latinExtRegular: file('latin-ext-400'), latinBold: file('latin-700'), latinExtBold: file('latin-ext-700') },
+      { latinRegular: file('latin-400'), latinExtRegular: file('latin-ext-400'), latinBold: file('latin-700'), latinExtBold: file('latin-ext-700'), latinBoldItalic: file('latin-700', 'italic'), latinExtBoldItalic: file('latin-ext-700', 'italic') },
     );
     expect((await PDFDocument.load(bytes)).getPageCount()).toBe(1);
   });
