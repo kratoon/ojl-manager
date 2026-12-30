@@ -1,0 +1,41 @@
+{
+  "updatedAt": "2026-12-20T10:00:00.000Z",
+  "version": "0.2.1",
+  "employees": [
+    {
+      "id": "e1",
+      "name": "Jana Nováková",
+      "partnerId": "e2",
+      "role": "shop"
+    },
+    {
+      "id": "e2",
+      "name": "Petr Svoboda",
+      "partnerId": "e1",
+      "role": "snack"
+    }
+  ],
+  "nonEmployees": [
+    {
+      "id": "n1",
+      "name": "Karel Brigádník"
+    }
+  ],
+  "assignments": {
+    "2026-12-01:day": [
+      {
+        "employeeId": "e1",
+        "source": "auto"
+      },
+      {
+        "employeeId": "n1",
+        "source": "manual"
+      }
+    ]
+  },
+  "company": {
+    "weightsVersion": 2,
+    "seatsPerShift": 2
+  },
+  "forbiddenShifts": []
+}

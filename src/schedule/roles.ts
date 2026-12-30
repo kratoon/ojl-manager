@@ -1,5 +1,5 @@
 import type { Employee } from '../data/schema';
-import { compareEmployees } from './order';
+import { compareEmployees } from './order.ts';
 
 /**
  * Shop / Snack role of an employee (OJL-b03c2e0). One member of every pair is Shop, the other Snack.

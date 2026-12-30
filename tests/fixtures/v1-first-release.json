@@ -1,0 +1,14 @@
+{
+  "employees": [
+    {
+      "id": "e1",
+      "firstName": "Jana",
+      "lastName": "Nováková"
+    },
+    {
+      "id": "e2",
+      "firstName": "Petr",
+      "lastName": "Svoboda"
+    }
+  ]
+}
