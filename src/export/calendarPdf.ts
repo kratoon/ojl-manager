@@ -1,6 +1,6 @@
 import type { PDFFont } from 'pdf-lib';
 import { monthGrid, type YearMonth } from '../calendar/dates';
-import { TEMPORARY_ID, type Data, type Employee } from '../data/schema';
+import { TEMPORARY_ID, type Data } from '../data/schema';
 import type { Labels, Locale } from '../i18n/labels';
 import { compareEmployees } from '../schedule/order';
 import { companyClosedReason } from '../schedule/rules';
@@ -107,7 +107,7 @@ export async function buildCalendarPdf(input: CalendarPdfInput, fonts: FontBytes
   const fmtWeekday = new Intl.DateTimeFormat(locale, { weekday: 'short' });
   const fmtDate = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
   const capitalize = (s: string) => s.charAt(0).toLocaleUpperCase(locale) + s.slice(1);
-  const employees = new Map<string, Employee>(input.data.employees.map((e) => [e.id, e]));
+  const employees = new Map<string, { name: string }>([...input.data.employees, ...input.data.nonEmployees].map((e) => [e.id, e]));
   const sortedEmployees = [...input.data.employees].sort(compareEmployees);
   const seats = input.data.company.seatsPerShift;
 
@@ -216,7 +216,9 @@ export async function buildCalendarPdf(input: CalendarPdfInput, fonts: FontBytes
     text(regular, `${labels.calendar.previewTotal} (${labels.calendar.day} / ${labels.calendar.night})`, MARGIN + width(bold, labels.calendar.monthTotals, 8) + 8, footTop, 8, colors.muted);
     let cx = MARGIN;
     let cy = footTop + 13;
-    for (const e of sortedEmployees) {
+    // Employees first, then named záskok entries that worked this month.
+    const people = [...sortedEmployees, ...input.data.nonEmployees.filter((n) => counts[n.id])];
+    for (const e of people) {
       const c = counts[e.id] ?? { day: 0, night: 0 };
       const chip = `${e.name} ${c.day + c.night} (${c.day}/${c.night})`;
       const w = width(regular, chip, 8) + 14;

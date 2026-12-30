@@ -28,6 +28,9 @@ export function ShiftDialog({ shift, data, onSave, onClose }: ShiftDialogProps) 
   const current = data.assignments[key] ?? [];
   const seats = data.company.seatsPerShift;
   const employees = useMemo(() => [...data.employees].sort(compareEmployees), [data.employees]);
+  // Named záskok entries: listed after the employees, always locked, any number of seats is not allowed.
+  const nonEmployees = useMemo(() => [...data.nonEmployees].sort((a, b) => a.name.localeCompare(b.name, locale)), [data.nonEmployees, locale]);
+  const isNonEmployee = (id: string) => data.nonEmployees.some((n) => n.id === id);
 
   // One selection per seat; '' = nobody.
   const [selected, setSelected] = useState<string[]>(() => Array.from({ length: seats }, (_, i) => current[i]?.employeeId ?? ''));
@@ -41,12 +44,13 @@ export function ShiftDialog({ shift, data, onSave, onClose }: ShiftDialogProps) 
   const [toForbid, setToForbid] = useState('');
   const [error, setError] = useState(false);
 
-  // Employees only: a temporary worker may take any number of seats.
-  const chosen = selected.filter((id) => id && id !== TEMPORARY_ID);
+  // Employees only: a temporary worker may take any number of seats; a named záskok at most one.
+  const chosen = selected.filter((id) => id && id !== TEMPORARY_ID && !isNonEmployee(id));
+  const chosenNamed = selected.filter((id) => isNonEmployee(id));
   const warningsFor = (id: string) => (id ? brokenRules({ ...data, forbiddenShifts: draftForbidden() }, shift, id) : []);
   const nameOf = (id: string) => {
     if (id === TEMPORARY_ID) return t.calendar.temporary;
-    const e = data.employees.find((x) => x.id === id);
+    const e = data.employees.find((x) => x.id === id) ?? data.nonEmployees.find((x) => x.id === id);
     return e ? e.name : id;
   };
 
@@ -92,7 +96,7 @@ export function ShiftDialog({ shift, data, onSave, onClose }: ShiftDialogProps) 
   async function persist() {
     const assignments = { ...data.assignments };
     const entries = selected.flatMap((employeeId, seat) =>
-      employeeId ? [{ employeeId, source: locked[seat] || employeeId === TEMPORARY_ID ? ('manual' as const) : ('auto' as const) }] : [],
+      employeeId ? [{ employeeId, source: locked[seat] || employeeId === TEMPORARY_ID || isNonEmployee(employeeId) ? ('manual' as const) : ('auto' as const) }] : [],
     );
     if (entries.length > 0) assignments[key] = entries;
     else delete assignments[key];
@@ -131,14 +135,21 @@ export function ShiftDialog({ shift, data, onSave, onClose }: ShiftDialogProps) 
                           {e.name}
                         </option>
                       ))}
+                    {nonEmployees
+                      .filter((n) => !chosenNamed.includes(n.id) || n.id === value)
+                      .map((n) => (
+                        <option key={n.id} value={n.id}>
+                          {n.name}
+                        </option>
+                      ))}
                   </select>
                 </label>
-                {value === TEMPORARY_ID && (
+                {(value === TEMPORARY_ID || isNonEmployee(value)) && (
                   <button type="button" className="button button--glyph" disabled title={t.calendar.locked} aria-label={t.calendar.locked}>
                     <LockIcon size={18} />
                   </button>
                 )}
-                {value !== '' && value !== TEMPORARY_ID && (
+                {value !== '' && value !== TEMPORARY_ID && !isNonEmployee(value) && (
                   <button
                     type="button"
                     className="button button--glyph"
@@ -170,6 +181,7 @@ export function ShiftDialog({ shift, data, onSave, onClose }: ShiftDialogProps) 
         })}
         <p className="hint">{t.calendar.lockHint}</p>
         {selected.includes(TEMPORARY_ID) && <p className="hint">{t.calendar.temporaryHint}</p>}
+        {chosenNamed.length > 0 && <p className="hint">{t.employees.nonEmployeesHint}</p>}
 
         <fieldset className="vacations">
           <legend>{t.calendar.forbiddenTitle}</legend>

@@ -294,6 +294,14 @@ h1 {
   margin-bottom: 1rem;
 }
 
+.page-header--section {
+  margin-top: 2rem;
+}
+
+.page-header h2 {
+  margin: 0;
+}
+
 .page-header h1 {
   margin: 0;
 }

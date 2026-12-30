@@ -1,4 +1,4 @@
-import { TEMPORARY_ID, type Assignment, type Employee } from '../../data/schema';
+import { TEMPORARY_ID, type Assignment, type Employee, type NonEmployee } from '../../data/schema';
 import { useT } from '../../i18n/I18nProvider';
 import type { ReasonCode } from '../../schedule/rules';
 import type { DayPart } from '../../schedule/shift';
@@ -7,6 +7,8 @@ import { LockIcon, MoonIcon, SunIcon, WarningIcon } from './icons';
 export interface TileEntry {
   assignment: Assignment;
   employee: Employee | undefined;
+  /** Set when the seat is taken by a named záskok. */
+  nonEmployee?: NonEmployee | undefined;
   warnings: ReasonCode[];
 }
 
@@ -19,7 +21,7 @@ interface ShiftTileProps {
   closed: boolean;
   changed: boolean;
   /** Set while previewing a changed shift: who was assigned before. */
-  previous?: Employee[];
+  previous?: { name: string }[];
   /** Dates of neighbouring months: shown for reference only. */
   outside?: boolean;
   onSelect?: () => void;
@@ -36,12 +38,12 @@ export function ShiftTile({ part, entries, seats, closed, changed, previous, out
   }
 
   const partLabel = part === 'day' ? t.calendar.day : t.calendar.night;
-  const fullName = (e: Employee | undefined) => e?.name ?? '';
-  const nameOf = (a: Assignment, e: Employee | undefined) => (a.employeeId === TEMPORARY_ID ? t.calendar.temporary : fullName(e));
+  const fullName = (e: { name: string } | undefined) => e?.name ?? '';
+  const nameOf = (a: Assignment, e: { name: string } | undefined) => (a.employeeId === TEMPORARY_ID ? t.calendar.temporary : fullName(e));
   const status = closed ? t.calendar.closed : t.calendar.empty;
   const emptySeats = Math.max(seats - entries.length, 0);
   const previousText = previous && previous.length > 0 ? previous.map((e) => e.name).join(', ') : t.calendar.previouslyNobody;
-  const summary = entries.length > 0 ? entries.map((e) => nameOf(e.assignment, e.employee)).join(', ') : status;
+  const summary = entries.length > 0 ? entries.map((e) => nameOf(e.assignment, e.employee ?? e.nonEmployee)).join(', ') : status;
 
   const content = (
     <>
@@ -50,12 +52,12 @@ export function ShiftTile({ part, entries, seats, closed, changed, previous, out
           {part === 'day' ? <SunIcon /> : <MoonIcon />}
         </span>
         <span className="slot__seats">
-          {entries.map(({ assignment, employee, warnings }, index) => {
-            const label = nameOf(assignment, employee);
+          {entries.map(({ assignment, employee, nonEmployee, warnings }, index) => {
+            const label = nameOf(assignment, employee ?? nonEmployee);
             const warningText = warnings.map((w) => t.reasons[w]).join(', ');
             return (
               <span key={`${assignment.employeeId}-${index}`} className="slot__seat">
-                <span className={assignment.employeeId === TEMPORARY_ID ? 'slot__name slot__name--temporary' : 'slot__name'} title={label}>
+                <span className={assignment.employeeId === TEMPORARY_ID || nonEmployee ? 'slot__name slot__name--temporary' : 'slot__name'} title={label}>
                   {label}
                 </span>
                 {warnings.length > 0 && (

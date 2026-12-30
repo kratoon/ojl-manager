@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import type { Employee } from '../../data/schema';
 import { useLocale, useT } from '../../i18n/I18nProvider';
 import type { Conflict } from '../../schedule/conflicts';
 import type { Shift } from '../../schedule/shift';
@@ -8,7 +7,7 @@ import { LockIcon } from './icons';
 interface ConflictsTableProps {
   /** In date order (see findConflicts). */
   conflicts: Conflict[];
-  employees: Map<string, Employee>;
+  employees: Map<string, { name: string }>;
   /** ISO date of today: conflicts before it are hidden unless asked for. */
   today: string;
   /** Opens the shift to fix it. Missing when it cannot be edited (no permission, or a preview). */
