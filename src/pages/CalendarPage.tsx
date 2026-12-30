@@ -13,10 +13,11 @@ import { useData } from '../data/DataProvider';
 import { TEMPORARY_ID, type Assignment, type Data, type Employee, type NonEmployee } from '../data/schema';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import { usePermissions } from '../permissions/PermissionsProvider';
-import { compareEmployees, generate, type GenerateResult } from '../schedule/generator';
+import { generate, type GenerateResult } from '../schedule/generator';
 import { conflictIndex, findConflicts } from '../schedule/conflicts';
 import { isMonthLocked, setMonthLock } from '../schedule/locks';
 import { pairingProblems } from '../schedule/pattern';
+import { pairGroups, resolveRoles, sortSeats } from '../schedule/roles';
 import { companyClosedReason } from '../schedule/rules';
 import { compareShifts, shiftKey, toIsoDate, type Shift } from '../schedule/shift';
 
@@ -46,29 +47,39 @@ export function CalendarPage() {
   return <CalendarView data={state.data} save={save} />;
 }
 
-/** Employees first, then the named brigádník entries that worked at least one shift in `counts`. */
-function totalsPeople(employees: Employee[], nonEmployees: NonEmployee[], counts: Record<string, ShiftCounts>[]): { id: string; name: string }[] {
-  return [...employees, ...nonEmployees.filter((n) => counts.some((c) => (c[n.id]?.day ?? 0) + (c[n.id]?.night ?? 0) > 0))];
+type Person = { id: string; name: string };
+
+/**
+ * Totals groups: each pair as [Shop, Snack], employees without a pair alone, then one group with the named
+ * brigádník entries that worked at least one shift in `counts`.
+ */
+function totalsGroups(employees: Employee[], nonEmployees: NonEmployee[], counts: Record<string, ShiftCounts>[]): Person[][] {
+  const named = nonEmployees.filter((n) => counts.some((c) => (c[n.id]?.day ?? 0) + (c[n.id]?.night ?? 0) > 0));
+  return [...pairGroups(employees), ...(named.length > 0 ? [named] : [])];
 }
 
-function MonthTotals({ counts, people }: { counts: Record<string, ShiftCounts>; people: { id: string; name: string }[] }) {
+function MonthTotals({ counts, groups }: { counts: Record<string, ShiftCounts>; groups: Person[][] }) {
   const t = useT();
   return (
     <div className="month__totals">
       <span className="month__totals-title">{t.calendar.monthTotals}</span>
       <ShiftCountsLegend />
       <ul>
-        {people.map((e) => {
-          const day = counts[e.id]?.day ?? 0;
-          const night = counts[e.id]?.night ?? 0;
-          return (
-            <li key={e.id}>
-              <span>{e.name}</span>
-              <strong>{day + night}</strong>
-              <span>{`(${day}/${night})`}</span>
-            </li>
-          );
-        })}
+        {groups.map((group) => (
+          <li key={group.map((e) => e.id).join('|')} className="month__totals-group">
+            {group.map((e) => {
+              const day = counts[e.id]?.day ?? 0;
+              const night = counts[e.id]?.night ?? 0;
+              return (
+                <span key={e.id} className="month__totals-person">
+                  <span>{e.name}</span>
+                  <strong>{day + night}</strong>
+                  <span>{`(${day}/${night})`}</span>
+                </span>
+              );
+            })}
+          </li>
+        ))}
       </ul>
     </div>
   );
@@ -142,7 +153,7 @@ function CalendarView({ data, save }: { data: Data; save(next: Data): Promise<vo
     }
     return result;
   }, [assignments]);
-  const sortedEmployees = useMemo(() => [...data.employees].sort(compareEmployees), [data.employees]);
+  const roles = useMemo(() => resolveRoles(data.employees), [data.employees]);
 
   const focusMonth = (smooth: boolean) => {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -205,7 +216,7 @@ function CalendarView({ data, save }: { data: Data; save(next: Data): Promise<vo
 
       {preview && (
         <PreviewBar
-          employees={totalsPeople(sortedEmployees, data.nonEmployees, [...monthlyCounts.values()])}
+          groups={totalsGroups(data.employees, data.nonEmployees, [...monthlyCounts.values()])}
           months={months.map(({ year, month }) => {
             const key = `${year}-${String(month + 1).padStart(2, '0')}`;
             return { key, label: monthName.format(new Date(year, month, 1)), counts: monthlyCounts.get(key) ?? {} };
@@ -257,7 +268,7 @@ function CalendarView({ data, save }: { data: Data; save(next: Data): Promise<vo
                         {(['day', 'night'] as const).map((part) => {
                           const shift: Shift = { date, part };
                           const key = shiftKey(shift);
-                          const entries: TileEntry[] = (assignments[key] ?? []).map((assignment) => ({
+                          const entries: TileEntry[] = sortSeats(assignments[key] ?? [], roles).map((assignment) => ({
                             assignment,
                             employee: employeesById.get(assignment.employeeId),
                             nonEmployee: nonEmployeesById.get(assignment.employeeId),
@@ -289,7 +300,7 @@ function CalendarView({ data, save }: { data: Data; save(next: Data): Promise<vo
             </div>
             {(() => {
               const counts = monthlyCounts.get(monthKey(year, month)) ?? {};
-              return <MonthTotals counts={counts} people={totalsPeople(sortedEmployees, data.nonEmployees, [counts])} />;
+              return <MonthTotals counts={counts} groups={totalsGroups(data.employees, data.nonEmployees, [counts])} />;
             })()}
           </section>
         );

@@ -13,8 +13,8 @@ export interface ShiftCounts {
 }
 
 interface PreviewBarProps {
-  /** Employees, then named brigádník entries with shifts: a column each. */
-  employees: { id: string; name: string }[];
+  /** Columns by group: each pair as [Shop, Snack], then single employees, then named brigádník entries with shifts. */
+  groups: { id: string; name: string }[][];
   /** Calendar months in order, with their label and day/night shifts per employee. */
   months: { key: string; label: string; counts: Record<string, ShiftCounts> }[];
   changed: number;
@@ -34,12 +34,14 @@ interface PreviewBarProps {
 }
 
 /** Sticky bar shown while a regenerate preview is displayed. Nothing is saved until Apply. */
-export function PreviewBar({ employees, months, changed, unfilled, conflicts, startAt, minStart, canRegenerate, today, onRegenerate, onApply, onDiscard }: PreviewBarProps) {
+export function PreviewBar({ groups, months, changed, unfilled, conflicts, startAt, minStart, canRegenerate, today, onRegenerate, onApply, onDiscard }: PreviewBarProps) {
   const t = useT();
   const locale = useLocale();
   const fmt = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
   const [start, setStart] = useState<Shift | undefined>(startAt);
   const validStart = start !== undefined && compareShifts(start, minStart) >= 0;
+  const employees = groups.flat();
+  const groupStart = new Set(groups.map((g) => g[0]?.id));
   const employeesById = new Map(employees.map((e) => [e.id, e]));
   const dateOf = (date: string) => {
     const [y, m, d] = date.split('-').map(Number) as [number, number, number];
@@ -100,7 +102,7 @@ export function PreviewBar({ employees, months, changed, unfilled, conflicts, st
                     {t.calendar.previewMonth}
                   </th>
                   {employees.map((e) => (
-                    <th key={e.id} scope="col" className="num">
+                    <th key={e.id} scope="col" className={groupStart.has(e.id) ? 'num preview__group-start' : 'num'}>
                       {e.name}
                     </th>
                   ))}
@@ -115,7 +117,7 @@ export function PreviewBar({ employees, months, changed, unfilled, conflicts, st
                     {employees.map((e) => {
                       const c = m.counts[e.id] ?? { day: 0, night: 0 };
                       return (
-                        <td key={e.id} className="num" title={`${t.calendar.previewTotal} (${t.calendar.day}/${t.calendar.night})`}>
+                        <td key={e.id} className={groupStart.has(e.id) ? 'num preview__group-start' : 'num'} title={`${t.calendar.previewTotal} (${t.calendar.day}/${t.calendar.night})`}>
                           <strong>{c.day + c.night}</strong>
                           {` (${c.day}/${c.night})`}
                         </td>

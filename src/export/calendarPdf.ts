@@ -2,7 +2,7 @@ import type { PDFFont } from 'pdf-lib';
 import { monthGrid, type YearMonth } from '../calendar/dates';
 import { TEMPORARY_ID, type Data } from '../data/schema';
 import type { Labels, Locale } from '../i18n/labels';
-import { compareEmployees } from '../schedule/order';
+import { pairGroups, resolveRoles, sortSeats } from '../schedule/roles';
 import { companyClosedReason } from '../schedule/rules';
 import { shiftKey, toIsoDate, type DayPart } from '../schedule/shift';
 
@@ -114,7 +114,8 @@ export async function buildCalendarPdf(input: CalendarPdfInput, fonts: FontBytes
   const fmtDate = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
   const capitalize = (s: string) => s.charAt(0).toLocaleUpperCase(locale) + s.slice(1);
   const employees = new Map<string, { name: string }>([...input.data.employees, ...input.data.nonEmployees].map((e) => [e.id, e]));
-  const sortedEmployees = [...input.data.employees].sort(compareEmployees);
+  const roleOf = resolveRoles(input.data.employees);
+  const employeeGroups = pairGroups(input.data.employees);
   const seats = input.data.company.seatsPerShift;
 
   const [W, H] = A4_LANDSCAPE;
@@ -196,7 +197,7 @@ export async function buildCalendarPdf(input: CalendarPdfInput, fonts: FontBytes
           const nameX = x + 15;
           const maxW = colW - 15 - 3;
           const lineH = fontSize + 1.5;
-          const names = list.map((a) => ({ a, employee: employees.get(a.employeeId) }));
+          const names = sortSeats(list, roleOf).map((a) => ({ a, employee: employees.get(a.employeeId) }));
           names.forEach(({ a, employee }, line) => {
             const nameFace = isTemporary(a.employeeId) ? boldItalic : bold;
             const label = fit(nameFace, a.employeeId === TEMPORARY_ID ? input.labels.calendar.temporary : (employee?.name ?? ''), fontSize, maxW);
@@ -223,22 +224,35 @@ export async function buildCalendarPdf(input: CalendarPdfInput, fonts: FontBytes
     text(regular, `${labels.calendar.previewTotal} (${labels.calendar.day} / ${labels.calendar.night})`, MARGIN + width(bold, labels.calendar.monthTotals, 8) + 8, footTop, 8, colors.muted);
     let cx = MARGIN;
     let cy = footTop + 13;
-    // Employees first, then named brigádník entries that worked this month.
-    const people = [...sortedEmployees, ...input.data.nonEmployees.filter((n) => counts[n.id])];
-    for (const e of people) {
+    // Pairs as [Shop, Snack] (Shop on the left), then single employees, then named brigádník entries that worked
+    // this month. A pair stays on one line.
+    const named = input.data.nonEmployees.filter((n) => counts[n.id]);
+    const groups: { id: string; name: string }[][] = [...employeeGroups, ...(named.length > 0 ? [named] : [])];
+    const chipWidth = (e: { id: string; name: string }) => {
       const c = counts[e.id] ?? { day: 0, night: 0 };
-      const chip = `${e.name} ${c.day + c.night} (${c.day}/${c.night})`;
-      const w = width(nonEmployeeIds.has(e.id) ? boldItalic : regular, chip, 8) + 14;
-      if (cx + w > W - MARGIN) {
+      return width(nonEmployeeIds.has(e.id) ? boldItalic : regular, `${e.name} ${c.day + c.night} (${c.day}/${c.night})`, 8) + 14;
+    };
+    for (const group of groups) {
+      const groupWidth = group.length > 1 && group !== named ? group.reduce((s, e) => s + chipWidth(e), 0) : chipWidth(group[0] as { id: string; name: string });
+      if (cx > MARGIN && cx + groupWidth > W - MARGIN) {
         cx = MARGIN;
         cy += 12;
       }
-      const nameFace = nonEmployeeIds.has(e.id) ? boldItalic : regular;
-      text(nameFace, e.name, cx, cy, 8, colors.muted);
-      const nameW = width(nameFace, `${e.name} `, 8);
-      text(bold, String(c.day + c.night), cx + nameW, cy, 8, colors.ink);
-      text(regular, ` (${c.day}/${c.night})`, cx + nameW + width(bold, String(c.day + c.night), 8), cy, 8, colors.muted);
-      cx += w;
+      for (const e of group) {
+        const c = counts[e.id] ?? { day: 0, night: 0 };
+        const w = chipWidth(e);
+        if (cx > MARGIN && cx + w > W - MARGIN) {
+          cx = MARGIN;
+          cy += 12;
+        }
+        const nameFace = nonEmployeeIds.has(e.id) ? boldItalic : regular;
+        text(nameFace, e.name, cx, cy, 8, colors.muted);
+        const nameW = width(nameFace, `${e.name} `, 8);
+        text(bold, String(c.day + c.night), cx + nameW, cy, 8, colors.ink);
+        text(regular, ` (${c.day}/${c.night})`, cx + nameW + width(bold, String(c.day + c.night), 8), cy, 8, colors.muted);
+        cx += w;
+      }
+      cx += 10; // a little air between groups
     }
 
     text(regular, fmtDate.format(input.today), W - MARGIN - width(regular, fmtDate.format(input.today), 7), H - MARGIN + 8, 7, colors.faint);
