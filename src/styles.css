@@ -749,6 +749,8 @@ button.slot:focus-visible {
 
 .slot__name--temporary {
   font-style: italic;
+  /* The slanted last letter overhangs the box and overflow: hidden clips it next to the icon. */
+  padding-right: 0.25em;
 }
 
 .slot__name {
