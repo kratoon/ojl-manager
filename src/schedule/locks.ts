@@ -6,12 +6,12 @@ import type { ShiftKey } from './shift';
 
 export type Assignments = Record<string, Assignment[]>;
 
-/** Lock (every entry manual; a temporary worker or named záskok stays locked) or unlock (every entry auto) all shifts whose date starts with `monthPrefix` ("YYYY-MM"). */
+/** Lock (every entry manual; a temporary worker or named brigádník stays locked) or unlock (every entry auto) all shifts whose date starts with `monthPrefix` ("YYYY-MM"). */
 export function setMonthLock(
   assignments: Assignments,
   monthPrefix: string,
   locked: boolean,
-  /** Ids of named záskok entries: always locked like the anonymous one. */
+  /** Ids of named brigádník entries: always locked like the anonymous one. */
   alwaysLocked: ReadonlySet<string> = new Set(),
 ): Assignments {
   const source: Assignment['source'] = locked ? 'manual' : 'auto';
@@ -33,7 +33,7 @@ export function clearShift(assignments: Assignments, key: ShiftKey): Assignments
   return Object.fromEntries(Object.entries(assignments).filter(([k]) => k !== key));
 }
 
-/** Shifts a named záskok is assigned to (to block removing one that is in use). */
+/** Shifts a named brigádník is assigned to (to block removing one that is in use). */
 export function shiftsOf(assignments: Assignments, id: string): string[] {
   return Object.entries(assignments)
     .filter(([, list]) => list.some((a) => a.employeeId === id))

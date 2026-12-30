@@ -46,7 +46,7 @@ export function CalendarPage() {
   return <CalendarView data={state.data} save={save} />;
 }
 
-/** Employees first, then the named záskok entries that worked at least one shift in `counts`. */
+/** Employees first, then the named brigádník entries that worked at least one shift in `counts`. */
 function totalsPeople(employees: Employee[], nonEmployees: NonEmployee[], counts: Record<string, ShiftCounts>[]): { id: string; name: string }[] {
   return [...employees, ...nonEmployees.filter((n) => counts.some((c) => (c[n.id]?.day ?? 0) + (c[n.id]?.night ?? 0) > 0))];
 }

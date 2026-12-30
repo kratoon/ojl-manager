@@ -60,7 +60,7 @@ export const employeeSchema = z.preprocess(migrateName, employeeObject);
 export const TEMPORARY_ID = 'temporary';
 
 /**
- * A named záskok (stand-in): someone who is not an employee, only a name (OJL-c623569). Unlike the anonymous
+ * A named brigádník (stand-in): someone who is not an employee, only a name (OJL-c623569). Unlike the anonymous
  * temporary worker it has its own id, so the shifts it takes are counted. It is always locked.
  */
 export const nonEmployeeSchema = z.object({
@@ -165,7 +165,7 @@ export const forbiddenShiftSchema = z.object({
 
 const dataObject = z.object({
   employees: z.array(employeeSchema).default([]),
-  /** Named záskok entries: not employees, offered in the shift picklist after the employees. */
+  /** Named brigádník entries: not employees, offered in the shift picklist after the employees. */
   nonEmployees: z.array(nonEmployeeSchema).default([]),
   /** Assignments by shift key ("YYYY-MM-DD:day" or ":night"). */
   assignments: z.record(z.string().regex(shiftKeyPattern), shiftAssignmentsSchema).default({}),
@@ -182,7 +182,7 @@ export const dataSchema = dataObject.superRefine((data, ctx) => {
   }
   for (const [key, list] of Object.entries(data.assignments)) {
     if (list.some((a) => named.has(a.employeeId) && a.source !== 'manual')) {
-      ctx.addIssue({ code: 'custom', message: 'a named záskok is always locked', path: ['assignments', key] });
+      ctx.addIssue({ code: 'custom', message: 'a named brigádník is always locked', path: ['assignments', key] });
     }
   }
 });

@@ -14,12 +14,12 @@ import { setMonthLock, shiftsOf, type Assignments } from '../src/schedule/locks'
 import type { Shift } from '../src/schedule/shift';
 
 const sh = (date: string, part: 'day' | 'night' = 'day'): Shift => ({ date, part });
-const jana = { id: 'n1', name: 'Jana Záskoková' };
+const jana = { id: 'n1', name: 'Jana Brigádníková' };
 const named = { employeeId: 'n1', source: 'manual' as const };
 const team = (n: number) =>
   Array.from({ length: n }, (_, i) => ({ id: `e${i + 1}`, name: `Employee ${i + 1}`, partnerId: `e${i % 2 === 0 ? i + 2 : i}` }));
 
-describe('named záskok in the data file', () => {
+describe('named brigádník in the data file', () => {
   it('loads an older file without nonEmployees as an empty list', () => {
     expect(dataSchema.parse({ employees: [{ id: 'a', name: 'A' }] }).nonEmployees).toEqual([]);
   });
@@ -40,7 +40,7 @@ describe('named záskok in the data file', () => {
   });
 });
 
-describe('named záskok and the generator', () => {
+describe('named brigádník and the generator', () => {
   const range = { from: sh('2026-11-02'), to: sh('2026-12-27', 'night') };
 
   it('is kept on regenerate and takes one seat', () => {
@@ -53,7 +53,7 @@ describe('named záskok and the generator', () => {
   });
 });
 
-describe('named záskok and locks', () => {
+describe('named brigádník and locks', () => {
   const base = (): Assignments => ({ '2026-12-01:day': [named, { employeeId: 'a', source: 'manual' }] });
 
   it('stays locked when the month is unlocked', () => {
@@ -67,7 +67,7 @@ describe('named záskok and locks', () => {
   });
 });
 
-describe('named záskok in the UI', () => {
+describe('named brigádník in the UI', () => {
   const data = dataSchema.parse({ employees: [{ id: 'a', name: 'Hanka' }], nonEmployees: [jana], assignments: { '2026-12-01:day': [named] } });
 
   it('is shown on the tile by name, in italics', () => {
@@ -76,7 +76,7 @@ describe('named záskok in the UI', () => {
         <ShiftTile part="day" seats={2} closed={false} changed={false} entries={[{ assignment: named, employee: undefined, nonEmployee: jana, warnings: [] }]} />
       </I18nProvider>,
     );
-    expect(html).toContain('Jana Záskoková');
+    expect(html).toContain('Jana Brigádníková');
     expect(html).toContain('slot__name--temporary');
   });
 
@@ -87,12 +87,12 @@ describe('named záskok in the UI', () => {
       </I18nProvider>,
     );
     const at = (text: string) => html.indexOf(`>${text}</option>`);
-    expect(at('Hanka')).toBeGreaterThan(at('— Záskok —'));
-    expect(at('Jana Záskoková')).toBeGreaterThan(at('Hanka'));
+    expect(at('Hanka')).toBeGreaterThan(at('— Brigádník —'));
+    expect(at('Jana Brigádníková')).toBeGreaterThan(at('Hanka'));
   });
 });
 
-describe('named záskok in the PDF', () => {
+describe('named brigádník in the PDF', () => {
   it('renders with its totals', async () => {
     const file = (n: string, style = 'normal') => new Uint8Array(readFileSync(`node_modules/@fontsource/open-sans/files/open-sans-${n}-${style}.woff`));
     const data = dataSchema.parse({ employees: [{ id: 'a', name: 'A' }], nonEmployees: [jana], assignments: { '2026-12-01:day': [named] } });

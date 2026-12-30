@@ -13,7 +13,7 @@ export interface ShiftCounts {
 }
 
 interface PreviewBarProps {
-  /** Employees, then named záskok entries with shifts: a column each. */
+  /** Employees, then named brigádník entries with shifts: a column each. */
   employees: { id: string; name: string }[];
   /** Calendar months in order, with their label and day/night shifts per employee. */
   months: { key: string; label: string; counts: Record<string, ShiftCounts> }[];

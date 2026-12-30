@@ -22,7 +22,7 @@ describe('temporary worker on a calendar tile', () => {
 
   it('shows the label in italics, and only for the temporary worker', () => {
     expect(html).toContain('slot__name slot__name--temporary');
-    expect(html).toContain('Záskok');
+    expect(html).toContain('Brigádník');
     expect(html.match(/slot__name--temporary/g)).toHaveLength(1);
   });
 });

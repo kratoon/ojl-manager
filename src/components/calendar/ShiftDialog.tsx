@@ -28,7 +28,7 @@ export function ShiftDialog({ shift, data, onSave, onClose }: ShiftDialogProps) 
   const current = data.assignments[key] ?? [];
   const seats = data.company.seatsPerShift;
   const employees = useMemo(() => [...data.employees].sort(compareEmployees), [data.employees]);
-  // Named záskok entries: listed after the employees, always locked, any number of seats is not allowed.
+  // Named brigádník entries: listed after the employees, always locked, any number of seats is not allowed.
   const nonEmployees = useMemo(() => [...data.nonEmployees].sort((a, b) => a.name.localeCompare(b.name, locale)), [data.nonEmployees, locale]);
   const isNonEmployee = (id: string) => data.nonEmployees.some((n) => n.id === id);
 
@@ -44,7 +44,7 @@ export function ShiftDialog({ shift, data, onSave, onClose }: ShiftDialogProps) 
   const [toForbid, setToForbid] = useState('');
   const [error, setError] = useState(false);
 
-  // Employees only: a temporary worker may take any number of seats; a named záskok at most one.
+  // Employees only: a temporary worker may take any number of seats; a named brigádník at most one.
   const chosen = selected.filter((id) => id && id !== TEMPORARY_ID && !isNonEmployee(id));
   const chosenNamed = selected.filter((id) => isNonEmployee(id));
   const warningsFor = (id: string) => (id ? brokenRules({ ...data, forbiddenShifts: draftForbidden() }, shift, id) : []);

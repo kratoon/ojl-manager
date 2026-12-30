@@ -9,7 +9,7 @@ import { shiftKey, toIsoDate, type DayPart } from '../schedule/shift';
 // Calendar PDF: one month per landscape A4 page, drawn as vector text (selectable, sharp).
 // pdf-lib is loaded lazily, so it is not part of the initial bundle.
 
-/** Raw font files. Latin covers ASCII, Latin-ext covers Czech letters; each in regular and bold, plus bold italic for záskok names. */
+/** Raw font files. Latin covers ASCII, Latin-ext covers Czech letters; each in regular and bold, plus bold italic for brigádník names. */
 export interface FontBytes {
   latinRegular: Uint8Array;
   latinExtRegular: Uint8Array;
@@ -83,7 +83,7 @@ export async function buildCalendarPdf(input: CalendarPdfInput, fonts: FontBytes
   const bold = await embed(fonts.latinBold, fonts.latinExtBold);
   const boldItalic = await embed(fonts.latinBoldItalic, fonts.latinExtBoldItalic);
   const nonEmployeeIds = new Set(input.data.nonEmployees.map((n) => n.id));
-  /** Záskok entries (anonymous or named) are italic, like on screen. */
+  /** Brigádník entries (anonymous or named) are italic, like on screen. */
   const isTemporary = (id: string) => id === TEMPORARY_ID || nonEmployeeIds.has(id);
 
   /** Split text into runs, each drawn with the font file that has its glyphs. */
@@ -223,7 +223,7 @@ export async function buildCalendarPdf(input: CalendarPdfInput, fonts: FontBytes
     text(regular, `${labels.calendar.previewTotal} (${labels.calendar.day} / ${labels.calendar.night})`, MARGIN + width(bold, labels.calendar.monthTotals, 8) + 8, footTop, 8, colors.muted);
     let cx = MARGIN;
     let cy = footTop + 13;
-    // Employees first, then named záskok entries that worked this month.
+    // Employees first, then named brigádník entries that worked this month.
     const people = [...sortedEmployees, ...input.data.nonEmployees.filter((n) => counts[n.id])];
     for (const e of people) {
       const c = counts[e.id] ?? { day: 0, night: 0 };

@@ -18,7 +18,7 @@ function CreateEmployeeDialog({ onSubmit, onClose }: { onSubmit(employee: Employ
   );
 }
 
-/** Name-only form for a named záskok (create and rename). */
+/** Name-only form for a named brigádník (create and rename). */
 function NonEmployeeDialog({ nonEmployee, onSubmit, onClose }: { nonEmployee?: NonEmployee; onSubmit(value: NonEmployee): Promise<void>; onClose(): void }) {
   const t = useT();
   const [name, setName] = useState(nonEmployee?.name ?? '');
@@ -63,7 +63,7 @@ export function EmployeesPage() {
   const { can } = usePermissions();
   const { state, save } = useData();
   const [creating, setCreating] = useState(false);
-  // undefined: closed; null: adding a named záskok; a value: renaming it.
+  // undefined: closed; null: adding a named brigádník; a value: renaming it.
   const [editingNamed, setEditingNamed] = useState<NonEmployee | null | undefined>(undefined);
   const [blocked, setBlocked] = useState<number | null>(null);
   const canEdit = can('employees:edit');
@@ -108,7 +108,7 @@ export function EmployeesPage() {
     setEditingNamed(undefined);
   };
   const removeNamed = async (value: NonEmployee) => {
-    // A záskok that is on a shift cannot be removed: it would leave a nameless seat.
+    // A brigádník that is on a shift cannot be removed: it would leave a nameless seat.
     const used = shiftsOf(data.assignments, value.id).length;
     if (used > 0) return setBlocked(used);
     setBlocked(null);

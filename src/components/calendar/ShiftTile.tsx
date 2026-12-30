@@ -7,7 +7,7 @@ import { LockIcon, MoonIcon, SunIcon, WarningIcon } from './icons';
 export interface TileEntry {
   assignment: Assignment;
   employee: Employee | undefined;
-  /** Set when the seat is taken by a named záskok. */
+  /** Set when the seat is taken by a named brigádník. */
   nonEmployee?: NonEmployee | undefined;
   warnings: ReasonCode[];
 }
