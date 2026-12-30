@@ -46,6 +46,8 @@ const employeeObject = z
     allowMixedPair: z.boolean().default(false),
     /** The other member of this employee's fixed pair (kept mutual, ADR-a1cb97d). */
     partnerId: z.string().min(1).optional(),
+    /** Shop or Snack: opposite within a pair. Older files have none, it is derived (OJL-b03c2e0). */
+    role: z.enum(['shop', 'snack']).optional(),
   })
   .refine((e) => !e.firstShift || !e.lastShift || compareShifts(e.firstShift, e.lastShift) <= 0, {
     message: 'firstShift must not be after lastShift',

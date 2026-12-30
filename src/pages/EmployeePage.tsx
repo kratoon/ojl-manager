@@ -4,6 +4,7 @@ import { useData } from '../data/DataProvider';
 import type { Employee } from '../data/schema';
 import { useT } from '../i18n/I18nProvider';
 import { setPartner } from '../schedule/pattern';
+import { normalizeRoles, resolveRoles, setRole } from '../schedule/roles';
 import { href } from '../router';
 
 const backToList = () => {
@@ -30,7 +31,10 @@ export function EmployeePage({ id }: { id: string }) {
   const submit = async (next: Employee) => {
     // The pair relation is kept mutual: the partner (and anybody released) is updated as well.
     const replaced = data.employees.map((e) => (e.id === next.id ? next : e));
-    await save({ ...data, employees: setPartner(replaced, next.id, next.partnerId) });
+    const paired = setPartner(replaced, next.id, next.partnerId);
+    // The chosen role wins: the (new) partner gets the other one, then every pair is made consistent.
+    const employees = normalizeRoles(setRole(paired, next.id, next.role ?? 'shop'));
+    await save({ ...data, employees });
     backToList();
   };
 
@@ -43,7 +47,7 @@ export function EmployeePage({ id }: { id: string }) {
         <>
           <h1>{t.employees.editTitle}</h1>
           <div className="card">
-            <EmployeeForm key={employee.id} extended others={data.employees.filter((e) => e.id !== employee.id)} employee={employee} onSubmit={submit} onCancel={backToList} />
+            <EmployeeForm key={employee.id} extended role={resolveRoles(data.employees).get(employee.id)} others={data.employees.filter((e) => e.id !== employee.id)} employee={employee} onSubmit={submit} onCancel={backToList} />
           </div>
           <h2 className="section-title">{t.timeOff.forEmployee}</h2>
           <TimeOffSection data={data} employee={employee} canEdit />

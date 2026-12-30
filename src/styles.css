@@ -1012,6 +1012,22 @@ select:disabled {
   gap: 0.25rem;
 }
 
+/* A pair: Shop on the left, Snack on the right. */
+.month__totals-group {
+  gap: 0.75rem;
+  padding-left: 0.5rem;
+  border-left: 2px solid var(--border);
+}
+
+.month__totals-person {
+  display: inline-flex;
+  gap: 0.25rem;
+}
+
+.preview__group-start {
+  border-left: 2px solid var(--border);
+}
+
 .month__totals strong {
   color: var(--ink);
 }

@@ -7,6 +7,7 @@ import { nonEmployeeSchema, type Employee, type NonEmployee } from '../data/sche
 import { useT } from '../i18n/I18nProvider';
 import { usePermissions } from '../permissions/PermissionsProvider';
 import { shiftsOf } from '../schedule/locks';
+import { resolveRoles } from '../schedule/roles';
 import { href } from '../router';
 
 function CreateEmployeeDialog({ onSubmit, onClose }: { onSubmit(employee: Employee): Promise<void>; onClose(): void }) {
@@ -78,6 +79,7 @@ export function EmployeesPage() {
   }
 
   const { data } = state;
+  const roleOf = resolveRoles(data.employees);
   const partnerName = (employee: Employee) => {
     const partner = data.employees.find((e) => e.id === employee.partnerId);
     return partner?.name ?? '';
@@ -135,6 +137,7 @@ export function EmployeesPage() {
               <tr>
                 <th scope="col">{t.employees.name}</th>
                 <th scope="col">{t.employees.partner}</th>
+                <th scope="col">{t.employees.role}</th>
                 {canEdit && (
                   <th scope="col" className="table__actions">
                     <span className="sr-only">{t.common.actions}</span>
@@ -155,6 +158,7 @@ export function EmployeesPage() {
                     )}
                   </td>
                   <td>{partnerName(employee)}</td>
+                  <td>{roleOf.get(employee.id) === 'snack' ? t.employees.roleSnack : t.employees.roleShop}</td>
                   {canEdit && (
                     <td className="table__actions">
                       <RowActionsMenu
