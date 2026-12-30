@@ -1,0 +1,138 @@
+{
+  "updatedAt": "2026-12-21T10:00:00.000Z",
+  "version": "0.2.1",
+  "note": "unknown key kept",
+  "employees": [
+    {
+      "id": "e1",
+      "name": "Jana Nováková",
+      "partnerId": "e2",
+      "role": "shop"
+    },
+    {
+      "id": "e2",
+      "name": "Petr Svoboda",
+      "partnerId": "e1",
+      "role": "shop",
+      "vacations": [
+        {
+          "id": "v1",
+          "from": {
+            "date": "2026-12-07",
+            "part": "day"
+          },
+          "to": {
+            "date": "2026-12-11",
+            "part": "night"
+          }
+        },
+        {
+          "id": "v2",
+          "from": {
+            "date": "2026-12-20",
+            "part": "day"
+          },
+          "to": {
+            "date": "2026-12-10",
+            "part": "day"
+          }
+        }
+      ]
+    },
+    {
+      "id": "e3",
+      "name": "Eva Dvořáková",
+      "partnerId": "ghost"
+    },
+    {
+      "id": "e4",
+      "name": " "
+    },
+    {
+      "id": "e1",
+      "name": "Duplicate Jana"
+    }
+  ],
+  "nonEmployees": [
+    {
+      "id": "n1",
+      "name": "Karel Brigádník"
+    },
+    {
+      "id": "n1",
+      "name": "Duplicate Karel"
+    },
+    {
+      "id": "e1",
+      "name": "Clash"
+    }
+  ],
+  "assignments": {
+    "2026-12-01:day": [
+      {
+        "employeeId": "e1",
+        "source": "manual"
+      },
+      {
+        "employeeId": "ghost",
+        "source": "auto"
+      },
+      {
+        "employeeId": "n1",
+        "source": "auto"
+      }
+    ],
+    "2026-12-01:night": [
+      {
+        "employeeId": "e2",
+        "source": "auto"
+      },
+      {
+        "employeeId": "e2",
+        "source": "manual"
+      }
+    ],
+    "2026-13-45:day": [
+      {
+        "employeeId": "e1",
+        "source": "manual"
+      }
+    ],
+    "not-a-key": [
+      {
+        "employeeId": "e1",
+        "source": "manual"
+      }
+    ],
+    "2026-12-02:day": [
+      {
+        "employeeId": "nobody",
+        "source": "auto"
+      }
+    ]
+  },
+  "company": {
+    "maxInRow": 0,
+    "fairnessWeight": 20,
+    "seatsPerShift": 2,
+    "weightsVersion": 2
+  },
+  "forbiddenShifts": [
+    {
+      "id": "f1",
+      "shift": {
+        "date": "2026-12-02",
+        "part": "day"
+      },
+      "employeeId": "e2"
+    },
+    {
+      "id": "f2",
+      "shift": {
+        "date": "2026-12-02",
+        "part": "day"
+      },
+      "employeeId": "ghost"
+    }
+  ]
+}

@@ -1360,6 +1360,21 @@ a[href] {
   margin: 0 0 0.5rem;
 }
 
+.file-menu__strong {
+  font-weight: 700;
+}
+
+.file-menu__changes ul {
+  margin: 0 0 0.5rem;
+  padding-left: 1.25rem;
+  max-width: 32rem;
+}
+
+.file-menu__warning {
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
 .drop-hint {
   outline: 3px dashed var(--yellow);
   outline-offset: -3px;

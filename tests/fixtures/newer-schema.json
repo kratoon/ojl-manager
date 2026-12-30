@@ -1,0 +1,14 @@
+{
+  "updatedAt": "2027-03-01T10:00:00.000Z",
+  "version": "9.0.0",
+  "schemaVersion": 99,
+  "futureThing": {
+    "a": 1
+  },
+  "employees": [
+    {
+      "id": "e1",
+      "name": "Jana Nováková"
+    }
+  ]
+}

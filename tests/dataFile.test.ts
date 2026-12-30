@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MemoryDataStore } from '../src/data/DataStore';
 import { compareVersions, dataFileName, fileWarnings, parseDataFile, serializeData } from '../src/data/dataFile';
+import { CURRENT_SCHEMA_VERSION } from '../src/data/migrations';
 import { emptyData } from '../src/data/schema';
 
 describe('dataFileName', () => {
@@ -19,17 +20,27 @@ describe('data file', () => {
     expect(parsed.meta).toEqual(meta);
   });
 
-  it('writes updatedAt and version as the first two keys', () => {
-    expect(Object.keys(JSON.parse(serializeData(emptyData, meta))).slice(0, 2)).toEqual(['updatedAt', 'version']);
+  it('writes updatedAt, version and schemaVersion as the first keys', () => {
+    const body = JSON.parse(serializeData(emptyData, meta));
+    expect(Object.keys(body).slice(0, 3)).toEqual(['updatedAt', 'version', 'schemaVersion']);
+    expect(body.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
   });
 
   it('accepts older files without a header', () => {
     expect(parseDataFile('{"employees":[]}').meta).toEqual({});
   });
 
-  it('rejects invalid JSON and wrong shapes', () => {
+  it('rejects only text that is not JSON or not an object', () => {
     expect(() => parseDataFile('not json')).toThrow();
-    expect(() => parseDataFile('{"employees": "nope"}')).toThrow();
+    expect(() => parseDataFile('[]')).toThrow();
+    expect(() => parseDataFile('"text"')).toThrow();
+    expect(() => parseDataFile('null')).toThrow();
+  });
+
+  it('repairs a wrong shape instead of rejecting the file', () => {
+    const file = parseDataFile('{"employees": "nope"}');
+    expect(file.data.employees).toEqual([]);
+    expect(file.sanitized).toEqual([{ code: 'sectionReset', params: { section: 'employees' } }]);
   });
 });
 

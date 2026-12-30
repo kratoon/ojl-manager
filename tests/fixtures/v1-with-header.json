@@ -1,0 +1,72 @@
+{
+  "updatedAt": "2026-11-30T10:00:00.000Z",
+  "version": "0.2.0",
+  "employees": [
+    {
+      "id": "e1",
+      "name": "Jana Nováková",
+      "partnerId": "e2",
+      "allowMixedPair": true
+    },
+    {
+      "id": "e2",
+      "name": "Petr Svoboda",
+      "partnerId": "e1"
+    }
+  ],
+  "assignments": {
+    "2026-12-01:day": [
+      {
+        "employeeId": "e1",
+        "source": "manual"
+      },
+      {
+        "employeeId": "temporary",
+        "source": "manual"
+      }
+    ]
+  },
+  "company": {
+    "weightsVersion": 2,
+    "workingDays": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI"
+    ],
+    "closedPeriods": [
+      {
+        "id": "c1",
+        "from": {
+          "date": "2026-12-24",
+          "part": "day"
+        },
+        "to": {
+          "date": "2026-12-26",
+          "part": "night"
+        }
+      }
+    ],
+    "maxInRow": 3,
+    "fairnessWeight": 20,
+    "kindBalanceWeight": 10,
+    "fairnessCap": 2,
+    "seatsPerShift": 2,
+    "pattern": {
+      "anchor": "2026-11-02",
+      "weight": 40,
+      "compensationGap": 4
+    }
+  },
+  "forbiddenShifts": [
+    {
+      "id": "f1",
+      "shift": {
+        "date": "2026-12-02",
+        "part": "day"
+      },
+      "employeeId": "e2"
+    }
+  ]
+}

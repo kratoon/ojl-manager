@@ -176,6 +176,9 @@ const dataObject = z.object({
   forbiddenShifts: z.array(forbiddenShiftSchema).default([]),
 });
 
+/** Top-level keys the schema owns. Any other key in a file is kept as is on save (see dataFile.ts). */
+export const dataKeys: string[] = Object.keys(dataObject.shape);
+
 export const dataSchema = dataObject.superRefine((data, ctx) => {
   const employeeIds = new Set(data.employees.map((e) => e.id));
   const named = new Set(data.nonEmployees.map((n) => n.id));
