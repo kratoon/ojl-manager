@@ -59,6 +59,15 @@ export const employeeSchema = z.preprocess(migrateName, employeeObject);
  */
 export const TEMPORARY_ID = 'temporary';
 
+/**
+ * A named brigádník (stand-in): someone who is not an employee, only a name (OJL-c623569). Unlike the anonymous
+ * temporary worker it has its own id, so the shifts it takes are counted. It is always locked.
+ */
+export const nonEmployeeSchema = z.object({
+  id: z.string().min(1).refine((id) => id !== TEMPORARY_ID, 'reserved id'),
+  name: z.string().trim().min(1),
+});
+
 export const assignmentSchema = z
   .object({
     employeeId: z.string().min(1),
@@ -154,8 +163,10 @@ export const forbiddenShiftSchema = z.object({
   employeeId: z.string().min(1),
 });
 
-export const dataSchema = z.object({
+const dataObject = z.object({
   employees: z.array(employeeSchema).default([]),
+  /** Named brigádník entries: not employees, offered in the shift picklist after the employees. */
+  nonEmployees: z.array(nonEmployeeSchema).default([]),
   /** Assignments by shift key ("YYYY-MM-DD:day" or ":night"). */
   assignments: z.record(z.string().regex(shiftKeyPattern), shiftAssignmentsSchema).default({}),
   company: companySchema.default(() => companySchema.parse({})),
@@ -163,7 +174,21 @@ export const dataSchema = z.object({
   forbiddenShifts: z.array(forbiddenShiftSchema).default([]),
 });
 
+export const dataSchema = dataObject.superRefine((data, ctx) => {
+  const employeeIds = new Set(data.employees.map((e) => e.id));
+  const named = new Set(data.nonEmployees.map((n) => n.id));
+  if (named.size !== data.nonEmployees.length || data.nonEmployees.some((n) => employeeIds.has(n.id))) {
+    ctx.addIssue({ code: 'custom', message: 'non-employee ids must be unique and not employee ids', path: ['nonEmployees'] });
+  }
+  for (const [key, list] of Object.entries(data.assignments)) {
+    if (list.some((a) => named.has(a.employeeId) && a.source !== 'manual')) {
+      ctx.addIssue({ code: 'custom', message: 'a named brigádník is always locked', path: ['assignments', key] });
+    }
+  }
+});
+
 export type Vacation = z.infer<typeof vacationSchema>;
+export type NonEmployee = z.infer<typeof nonEmployeeSchema>;
 export type Employee = z.infer<typeof employeeSchema>;
 export type Assignment = z.infer<typeof assignmentSchema>;
 export type Company = z.infer<typeof companySchema>;

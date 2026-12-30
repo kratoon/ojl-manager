@@ -1,6 +1,6 @@
 import type { PDFFont } from 'pdf-lib';
 import { monthGrid, type YearMonth } from '../calendar/dates';
-import { TEMPORARY_ID, type Data, type Employee } from '../data/schema';
+import { TEMPORARY_ID, type Data } from '../data/schema';
 import type { Labels, Locale } from '../i18n/labels';
 import { compareEmployees } from '../schedule/order';
 import { companyClosedReason } from '../schedule/rules';
@@ -9,12 +9,14 @@ import { shiftKey, toIsoDate, type DayPart } from '../schedule/shift';
 // Calendar PDF: one month per landscape A4 page, drawn as vector text (selectable, sharp).
 // pdf-lib is loaded lazily, so it is not part of the initial bundle.
 
-/** Raw font files. Latin covers ASCII, Latin-ext covers Czech letters; each in regular and bold. */
+/** Raw font files. Latin covers ASCII, Latin-ext covers Czech letters; each in regular and bold, plus bold italic for brigádník names. */
 export interface FontBytes {
   latinRegular: Uint8Array;
   latinExtRegular: Uint8Array;
   latinBold: Uint8Array;
   latinExtBold: Uint8Array;
+  latinBoldItalic: Uint8Array;
+  latinExtBoldItalic: Uint8Array;
 }
 
 export interface CalendarPdfInput {
@@ -79,6 +81,10 @@ export async function buildCalendarPdf(input: CalendarPdfInput, fonts: FontBytes
   };
   const regular = await embed(fonts.latinRegular, fonts.latinExtRegular);
   const bold = await embed(fonts.latinBold, fonts.latinExtBold);
+  const boldItalic = await embed(fonts.latinBoldItalic, fonts.latinExtBoldItalic);
+  const nonEmployeeIds = new Set(input.data.nonEmployees.map((n) => n.id));
+  /** Brigádník entries (anonymous or named) are italic, like on screen. */
+  const isTemporary = (id: string) => id === TEMPORARY_ID || nonEmployeeIds.has(id);
 
   /** Split text into runs, each drawn with the font file that has its glyphs. */
   const runs = (face: Face, text: string) => {
@@ -107,7 +113,7 @@ export async function buildCalendarPdf(input: CalendarPdfInput, fonts: FontBytes
   const fmtWeekday = new Intl.DateTimeFormat(locale, { weekday: 'short' });
   const fmtDate = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
   const capitalize = (s: string) => s.charAt(0).toLocaleUpperCase(locale) + s.slice(1);
-  const employees = new Map<string, Employee>(input.data.employees.map((e) => [e.id, e]));
+  const employees = new Map<string, { name: string }>([...input.data.employees, ...input.data.nonEmployees].map((e) => [e.id, e]));
   const sortedEmployees = [...input.data.employees].sort(compareEmployees);
   const seats = input.data.company.seatsPerShift;
 
@@ -192,9 +198,10 @@ export async function buildCalendarPdf(input: CalendarPdfInput, fonts: FontBytes
           const lineH = fontSize + 1.5;
           const names = list.map((a) => ({ a, employee: employees.get(a.employeeId) }));
           names.forEach(({ a, employee }, line) => {
-            const label = fit(bold, a.employeeId === TEMPORARY_ID ? input.labels.calendar.temporary : (employee?.name ?? ''), fontSize, maxW);
+            const nameFace = isTemporary(a.employeeId) ? boldItalic : bold;
+            const label = fit(nameFace, a.employeeId === TEMPORARY_ID ? input.labels.calendar.temporary : (employee?.name ?? ''), fontSize, maxW);
             const baseline = bTop + 8 + line * lineH;
-            text(bold, label, nameX, baseline, fontSize, cell.outside ? colors.faint : colors.ink);
+            text(nameFace, label, nameX, baseline, fontSize, cell.outside ? colors.faint : colors.ink);
             if (!cell.outside && a.employeeId !== TEMPORARY_ID) {
               const c = (counts[a.employeeId] ??= { day: 0, night: 0 });
               c[part]++;
@@ -216,16 +223,19 @@ export async function buildCalendarPdf(input: CalendarPdfInput, fonts: FontBytes
     text(regular, `${labels.calendar.previewTotal} (${labels.calendar.day} / ${labels.calendar.night})`, MARGIN + width(bold, labels.calendar.monthTotals, 8) + 8, footTop, 8, colors.muted);
     let cx = MARGIN;
     let cy = footTop + 13;
-    for (const e of sortedEmployees) {
+    // Employees first, then named brigádník entries that worked this month.
+    const people = [...sortedEmployees, ...input.data.nonEmployees.filter((n) => counts[n.id])];
+    for (const e of people) {
       const c = counts[e.id] ?? { day: 0, night: 0 };
       const chip = `${e.name} ${c.day + c.night} (${c.day}/${c.night})`;
-      const w = width(regular, chip, 8) + 14;
+      const w = width(nonEmployeeIds.has(e.id) ? boldItalic : regular, chip, 8) + 14;
       if (cx + w > W - MARGIN) {
         cx = MARGIN;
         cy += 12;
       }
-      text(regular, e.name, cx, cy, 8, colors.muted);
-      const nameW = width(regular, `${e.name} `, 8);
+      const nameFace = nonEmployeeIds.has(e.id) ? boldItalic : regular;
+      text(nameFace, e.name, cx, cy, 8, colors.muted);
+      const nameW = width(nameFace, `${e.name} `, 8);
       text(bold, String(c.day + c.night), cx + nameW, cy, 8, colors.ink);
       text(regular, ` (${c.day}/${c.night})`, cx + nameW + width(bold, String(c.day + c.night), 8), cy, 8, colors.muted);
       cx += w;

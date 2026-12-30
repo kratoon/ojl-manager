@@ -5,12 +5,14 @@ import { dataSchema } from '../src/data/schema';
 import { buildCalendarPdf, type FontBytes } from '../src/export/calendarPdf';
 import { labels } from '../src/i18n/labels';
 
-const file = (name: string) => new Uint8Array(readFileSync(`node_modules/@fontsource/open-sans/files/open-sans-${name}-normal.woff`));
+const file = (name: string, style = 'normal') => new Uint8Array(readFileSync(`node_modules/@fontsource/open-sans/files/open-sans-${name}-${style}.woff`));
 const fonts: FontBytes = {
   latinRegular: file('latin-400'),
   latinExtRegular: file('latin-ext-400'),
   latinBold: file('latin-700'),
   latinExtBold: file('latin-ext-700'),
+  latinBoldItalic: file('latin-700', 'italic'),
+  latinExtBoldItalic: file('latin-ext-700', 'italic'),
 };
 
 describe('calendar PDF', () => {

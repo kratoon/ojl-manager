@@ -1,4 +1,3 @@
-import type { Employee } from '../../data/schema';
 import { useLocale, useT } from '../../i18n/I18nProvider';
 import type { Unfilled } from '../../schedule/generator';
 import { ShiftField } from '../ShiftField';
@@ -14,7 +13,8 @@ export interface ShiftCounts {
 }
 
 interface PreviewBarProps {
-  employees: Employee[];
+  /** Employees, then named brigádník entries with shifts: a column each. */
+  employees: { id: string; name: string }[];
   /** Calendar months in order, with their label and day/night shifts per employee. */
   months: { key: string; label: string; counts: Record<string, ShiftCounts> }[];
   changed: number;
